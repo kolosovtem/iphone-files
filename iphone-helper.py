@@ -25,7 +25,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.1"
+VERSION = "1.2"
 LABEL = "iphone-files"
 USBMUXD_SOCKET = "/var/run/usbmuxd"
 LOCKDOWN_PORT = 62078

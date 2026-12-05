@@ -71,9 +71,21 @@ enum Updater {
         p.standardOutput = fh
         p.standardError = fh
         p.standardInput = FileHandle.nullDevice
+        let appPath = Bundle.main.bundlePath
         p.terminationHandler = { proc in
             try? fh.close()
-            // сюда попадаем, только если установка не дошла до перезапуска
+            if proc.terminationStatus == 0 {
+                // установка прошла, а мы ещё живы: перезапускаемся в новую версию сами
+                DispatchQueue.main.async {
+                    let r = Process()
+                    r.executableURL = URL(fileURLWithPath: "/bin/sh")
+                    r.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", appPath]
+                    try? r.run()
+                    NSApp.terminate(nil)
+                }
+                return
+            }
+            // сюда попадаем, только если установка не удалась
             if proc.terminationStatus != 0 {
                 let text = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
                 let tail = text.split(separator: "\n").suffix(3).joined(separator: " ")

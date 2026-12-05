@@ -52,9 +52,11 @@ codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 DEST="/Applications"
 [ -w "$DEST" ] || { DEST="$HOME/Applications"; mkdir -p "$DEST"; }
-pkill -x "$BIN" 2>/dev/null || true
-for i in $(seq 1 20); do pgrep -x "$BIN" >/dev/null || break; sleep 0.3; done
-pkill -9 -x "$BIN" 2>/dev/null || true
+# -a: закрыть и старое приложение, даже если обновление запущено из него самого
+# (без -a pkill в macOS не трогает своих «предков»)
+pkill -a -x "$BIN" 2>/dev/null || true
+for i in $(seq 1 20); do pgrep -a -x "$BIN" >/dev/null || break; sleep 0.3; done
+pkill -9 -a -x "$BIN" 2>/dev/null || true
 rm -rf "$DEST/$APP_NAME.app"
 cp -R "$APP" "$DEST/"
 xattr -dr com.apple.quarantine "$DEST/$APP_NAME.app" 2>/dev/null || true
