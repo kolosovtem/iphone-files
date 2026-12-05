@@ -25,7 +25,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.0"
+VERSION = "1.1"
 LABEL = "iphone-files"
 USBMUXD_SOCKET = "/var/run/usbmuxd"
 LOCKDOWN_PORT = 62078
@@ -589,13 +589,20 @@ def cmd_devices(_args):
 
 
 def cmd_watch(_args):
-    mux = Usbmux(timeout=None)
+    parent = os.getppid()
+    mux = Usbmux(timeout=2)
     r = mux.request({"MessageType": "Listen"})
     if r.get("Number", 0) != 0:
         raise HelperError("usbmuxd", "listen failed")
     out({"ok": True, "event": "listening"})
     while True:
-        m = mux.recv()
+        # приложение закрылось (в т.ч. при обновлении) - выходим, не оставляя процесс
+        if os.getppid() != parent:
+            return
+        try:
+            m = mux.recv()
+        except socket.timeout:
+            continue
         t = m.get("MessageType")
         if t in ("Attached", "Detached", "Paired"):
             out({"event": t.lower(), "id": m.get("DeviceID"),

@@ -49,30 +49,43 @@ enum Updater {
         return v
     }
 
-    /// Обновление той же командой, что и установка: открывается Терминал и показывает ход
-    static func runUpdate() {
-        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("kg.produmano.iphonefiles", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let file = dir.appendingPathComponent("update.command")
-        let title = L("Обновление «Файлы на iPhone»", "Updating iPhone Files")
-        let script = """
-        #!/bin/bash
-        clear
-        echo "\(title)"
-        \(kInstallCommand)
-        echo
-        echo "\(L("Готово. Это окно можно закрыть.", "Done. You can close this window."))"
-        """
+    static var logURL: URL {
+        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Logs/iphone-files-update.log")
+    }
+
+    /// Обновление в один клик, без Терминала: та же команда, что и установка, в фоне.
+    /// В конце build.sh сам закрывает это приложение и открывает новую версию.
+    /// Вывод идёт в файл, а не в канал: когда старое приложение закроется, установка не оборвётся.
+    static func runUpdate(onFail: @escaping (String) -> Void) {
+        let log = logURL
+        try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: log.path, contents: nil)
+        guard let fh = FileHandle(forWritingAtPath: log.path) else {
+            onFail(L("нет доступа к папке журналов", "cannot write the log"))
+            return
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash")
+        p.arguments = ["-c", "export IPHONE_FILES_LANG=\(Lang.isRu ? "ru" : "en"); " + kInstallCommand]
+        p.standardOutput = fh
+        p.standardError = fh
+        p.standardInput = FileHandle.nullDevice
+        p.terminationHandler = { proc in
+            try? fh.close()
+            // сюда попадаем, только если установка не дошла до перезапуска
+            if proc.terminationStatus != 0 {
+                let text = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+                let tail = text.split(separator: "\n").suffix(3).joined(separator: " ")
+                    .replacingOccurrences(of: "\u{1B}[1m", with: "").replacingOccurrences(of: "\u{1B}[0m", with: "")
+                    .replacingOccurrences(of: "\u{1B}[31m", with: "")
+                DispatchQueue.main.async { onFail(tail) }
+            }
+        }
         do {
-            try script.write(to: file, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
-            NSWorkspace.shared.open(file)
+            try p.run()
         } catch {
-            let a = NSAlert()
-            a.messageText = L("Не удалось запустить обновление", "Could not start the update")
-            a.informativeText = L("Выполните в Терминале:\n", "Run in Terminal:\n") + kInstallCommand
-            a.runModal()
+            onFail(error.localizedDescription)
         }
     }
 }
@@ -288,6 +301,29 @@ final class AppModel: ObservableObject {
     var onNewDevice: (() -> Void)?
     var onUpdateFound: ((String) -> Void)?
     @Published var updateVersion: String?
+    @Published var updating = false
+
+    /// Одна кнопка: скачать, собрать, перезапустить. Повторно не предлагаем, пока идёт.
+    func startUpdate() {
+        guard !updating, let v = updateVersion else { return }
+        updating = true
+        message = nil
+        UserDefaults.standard.set(v, forKey: "updateAttemptVersion")
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "updateAttemptTime")
+        Updater.runUpdate { err in
+            Task { @MainActor in
+                self.updating = false
+                self.message = L("Обновление не установилось: ", "The update failed: ") + err
+                    + L(" Подробности: ~/Library/Logs/iphone-files-update.log", " Details: ~/Library/Logs/iphone-files-update.log")
+            }
+        }
+    }
+
+    /// Недавно уже пробовали поставить эту версию: не показываем окно снова (только полосу в окне)
+    func recentlyTried(_ v: String) -> Bool {
+        UserDefaults.standard.string(forKey: "updateAttemptVersion") == v
+            && Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "updateAttemptTime") < 15 * 60
+    }
     private var updateTimer: Timer?
 
     /// Проверка обновлений: при запуске и каждые 6 часов
@@ -935,11 +971,19 @@ struct DetailView: View {
         VStack(spacing: 0) {
             if let v = m.updateVersion {
                 HStack {
-                    Image(systemName: "arrow.down.circle.fill").foregroundColor(.accentColor)
-                    Text(L("Вышла новая версия \(v). Обновите приложение.", "Version \(v) is out. Please update the app."))
-                        .fontWeight(.medium).lineLimit(2)
-                    Spacer()
-                    Button(L("Обновить", "Update")) { Updater.runUpdate() }
+                    if m.updating {
+                        ProgressView().controlSize(.small)
+                        Text(L("Обновляю до версии \(v). Приложение перезапустится само, это около минуты.",
+                               "Updating to version \(v). The app will restart by itself in about a minute."))
+                            .fontWeight(.medium).lineLimit(2)
+                        Spacer()
+                    } else {
+                        Image(systemName: "arrow.down.circle.fill").foregroundColor(.accentColor)
+                        Text(L("Вышла новая версия \(v). Обновите приложение.", "Version \(v) is out. Please update the app."))
+                            .fontWeight(.medium).lineLimit(2)
+                        Spacer()
+                        Button(L("Обновить", "Update")) { m.startUpdate() }
+                    }
                 }
                 .padding(8)
                 .background(Color.accentColor.opacity(0.14))
@@ -1288,7 +1332,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             }
         }
         if let v = model.updateVersion {
-            let up = item(L("Доступно обновление \(v) - обновить", "Update \(v) available - update now"), #selector(updateNow))
+            let up = model.updating
+                ? disabled(L("Обновляю до версии \(v)...", "Updating to \(v)..."))
+                : item(L("Доступно обновление \(v) - обновить", "Update \(v) available - update now"), #selector(updateNow))
             up.attributedTitle = NSAttributedString(string: up.title, attributes: [.font: NSFont.boldSystemFont(ofSize: 13)])
             menu.addItem(up)
             menu.addItem(.separator())
@@ -1338,7 +1384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func openWindow() { showWindow() }
-    @objc func updateNow() { Updater.runUpdate() }
+    @objc func updateNow() { model.startUpdate() }
 
     @objc func checkUpdatesManually() {
         Task { @MainActor in
@@ -1360,14 +1406,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Обязательно сообщаем об обновлении: окно один раз на каждую новую версию (и при ручной проверке)
     func announceUpdate(_ v: String) {
         updateIcon()
+        if model.updating || model.recentlyTried(v) { return }
         let a = NSAlert()
         a.messageText = L("Вышло обновление «Файлы на iPhone» \(v)", "iPhone Files \(v) is available")
-        a.informativeText = L("У вас версия \(Updater.current). Обновите приложение, чтобы получить исправления и новые функции. Обновление займёт около минуты, файлы на iPhone не затрагиваются.",
-                              "You have version \(Updater.current). Please update the app to get fixes and new features. It takes about a minute; files on the iPhone are not touched.")
+        a.informativeText = L("У вас версия \(Updater.current). Обновите приложение, чтобы получить исправления и новые функции. Всё сделается само за один раз: скачается, установится и перезапустится примерно за минуту. Файлы на iPhone не затрагиваются.",
+                              "You have version \(Updater.current). Please update the app to get fixes and new features. Everything happens in one go: download, install and restart in about a minute. Files on the iPhone are not touched.")
         a.addButton(withTitle: L("Обновить сейчас", "Update now"))
         a.addButton(withTitle: L("Позже", "Later"))
         NSApp.activate(ignoringOtherApps: true)
-        if a.runModal() == .alertFirstButtonReturn { Updater.runUpdate() }
+        if a.runModal() == .alertFirstButtonReturn {
+            model.startUpdate()
+            showWindow()
+        }
     }
     @objc func sendAirDrop() { model.chooseAndAirDrop() }
 

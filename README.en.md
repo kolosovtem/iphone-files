@@ -56,7 +56,7 @@ macOS 27 (Apple Silicon) + iPhone on iOS 27: sending a 5 MB file and folders wit
 
 ## Updating
 
-When a new version is out, the app tells you right away: an "Update available" window, a bar in the window and a menu item. Click Update and Terminal installs the new version in about a minute. You can also run the install command again. Manual check: menu → Check for Updates.
+When a new version is out, the app tells you right away: an "Update available" window, a bar in the window and a menu item. Click Update and everything happens in one go: the app downloads and installs the new version and restarts in about a minute. No Terminal needed. You can also run the install command again. Manual check: menu → Check for Updates.
 
 ## Uninstall
 
