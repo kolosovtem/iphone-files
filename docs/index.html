@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Файлы на iPhone - файлы с Mac на iPhone по кабелю и AirDrop</title>
+<meta name="description" content="Бесплатное приложение для Mac: перетаскивайте файлы на iPhone по кабелю прямо в папки «Файлов», забирайте обратно, AirDrop без кабеля. Открытый код, RU/EN.">
+<meta property="og:title" content="Файлы на iPhone / iPhone Files">
+<meta property="og:description" content="Free Mac app: files to your iPhone over a cable, back to the Mac, and AirDrop.">
+<meta property="og:image" content="https://kolosovtem.github.io/iphone-files/screenshot-en.jpg">
+<link rel="icon" href="icon-256.png">
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --text:#eef0f4; --muted:#9aa3b2; --accent:#2f80ff; --line:#262a33; }
+  * { box-sizing:border-box }
+  body { margin:0; font:17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text) }
+  a { color:var(--accent); text-decoration:none } a:hover { text-decoration:underline }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 22px }
+  header { display:flex; justify-content:space-between; align-items:center; padding:18px 0 }
+  .brand { display:flex; gap:10px; align-items:center; font-weight:600 }
+  .brand img { width:34px; height:34px }
+  .lang button { background:none; border:1px solid var(--line); color:var(--muted); padding:5px 11px; border-radius:8px; cursor:pointer; font:inherit; font-size:14px }
+  .lang button.on { color:var(--text); border-color:var(--accent) }
+  .hero { text-align:center; padding:36px 0 24px }
+  .hero img.icon { width:128px; height:128px }
+  h1 { font-size:46px; line-height:1.1; margin:14px 0 12px; letter-spacing:-.02em }
+  .sub { color:var(--muted); font-size:20px; max-width:720px; margin:0 auto }
+  .install { margin:30px auto 8px; max-width:780px; background:var(--card); border:1px solid var(--line); border-radius:12px; display:flex; align-items:center; gap:10px; padding:12px 12px 12px 18px; text-align:left }
+  .install code { flex:1; font:14px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x:auto; white-space:nowrap; color:#cfe1ff }
+  .install button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; font:inherit; font-size:15px; cursor:pointer; white-space:nowrap }
+  .note { color:var(--muted); font-size:14px; text-align:center }
+  .shot { margin:34px 0; text-align:center }
+  .shot img { width:100%; max-width:900px; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.5) }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin:20px 0 40px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px }
+  .card h3 { margin:0 0 6px; font-size:18px }
+  .card p { margin:0; color:var(--muted) }
+  h2 { font-size:28px; margin:44px 0 10px }
+  ol li { margin:6px 0 }
+  .muted { color:var(--muted) }
+  .btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:18px 0 }
+  .btn { border:1px solid var(--line); background:var(--card); padding:11px 18px; border-radius:10px; color:var(--text) }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff }
+  footer { border-top:1px solid var(--line); margin-top:50px; padding:24px 0 40px; color:var(--muted); font-size:14px; text-align:center }
+  [data-l="en"] { display:none }
+  body.en [data-l="ru"] { display:none } body.en [data-l="en"] { display:revert }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img src="icon-256.png" alt=""><span data-l="ru">Файлы на iPhone</span><span data-l="en">iPhone Files</span></div>
+  <div class="lang"><button id="b-ru" onclick="setLang('ru')">RU</button> <button id="b-en" onclick="setLang('en')">EN</button></div>
+</header>
+
+<section class="hero">
+  <img class="icon" src="icon-256.png" alt="">
+  <h1 data-l="ru">Файлы с Mac на iPhone.<br>Просто перетащите.</h1>
+  <h1 data-l="en">Files from Mac to iPhone.<br>Just drag and drop.</h1>
+  <p class="sub" data-l="ru">Бесплатное приложение для Mac. Подключили iPhone кабелем - и кладёте файлы прямо в папки «Файлы» → «На iPhone». Забираете обратно одной кнопкой. Нет кабеля - AirDrop из того же окна.</p>
+  <p class="sub" data-l="en">A free Mac app. Connect your iPhone with a cable and drop files straight into Files → On My iPhone folders. Copy them back with one click. No cable? AirDrop from the same window.</p>
+  <div class="install"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/kolosovtem/iphone-files/main/install.sh | bash</code><button onclick="copyCmd(this)"><span data-l="ru">Копировать</span><span data-l="en">Copy</span></button></div>
+  <p class="note" data-l="ru">Вставьте команду в Терминал. macOS 13 и новее, Apple Silicon и Intel. Без пароля администратора.</p>
+  <p class="note" data-l="en">Paste the command into Terminal. macOS 13 or newer, Apple Silicon and Intel. No admin password.</p>
+  <div class="btns">
+    <a class="btn" href="https://github.com/kolosovtem/iphone-files">GitHub</a>
+    <a class="btn primary" href="https://boosty.to/gambody"><span data-l="ru">Поддержать на Boosty</span><span data-l="en">Support on Boosty</span></a>
+  </div>
+</section>
+
+<div class="shot"><img data-l="ru" src="screenshot-ru.jpg" alt="Окно Файлы на iPhone"><img data-l="en" src="screenshot-en.jpg" alt="iPhone Files window"></div>
+
+<h2 data-l="ru">Что умеет</h2><h2 data-l="en">Features</h2>
+<div class="grid">
+  <div class="card"><h3 data-l="ru">Перетаскивание</h3><h3 data-l="en">Drag and drop</h3><p data-l="ru">Файлы и целые папки с Mac на iPhone, с прогрессом и кнопкой «Отмена».</p><p data-l="en">Files and whole folders from Mac to iPhone, with progress and Cancel.</p></div>
+  <div class="card"><h3 data-l="ru">Обратно на Mac</h3><h3 data-l="en">Back to the Mac</h3><p data-l="ru">Выделили и нажали «На Mac». Двойной щелчок открывает файл с iPhone прямо на Mac.</p><p data-l="en">Select and click "To Mac". Double-click opens a file from the iPhone right on the Mac.</p></div>
+  <div class="card"><h3 data-l="ru">Папки «Файлов»</h3><h3 data-l="en">Files app folders</h3><p data-l="ru">VLC, Documents, Pages, Numbers и другие приложения с папкой в «Файлы» → «На iPhone». Новая папка, переименование, удаление.</p><p data-l="en">VLC, Documents, Pages, Numbers and other apps with a folder in Files → On My iPhone. New folder, rename, delete.</p></div>
+  <div class="card"><h3 data-l="ru">AirDrop</h3><h3 data-l="en">AirDrop</h3><p data-l="ru">Без кабеля: кнопка, пункт меню или перетаскивание в окно.</p><p data-l="en">No cable: a button, a menu item or a drag into the window.</p></div>
+  <div class="card"><h3 data-l="ru">Само открывается</h3><h3 data-l="en">Opens by itself</h3><p data-l="ru">Значок в строке меню. Подключили iPhone - окно уже на экране. Работает и по Wi-Fi.</p><p data-l="en">Menu bar icon. Plug in the iPhone and the window is already there. Works over Wi-Fi too.</p></div>
+  <div class="card"><h3 data-l="ru">Обновления</h3><h3 data-l="en">Updates</h3><p data-l="ru">Приложение само сообщит о новой версии и обновится в один клик.</p><p data-l="en">The app tells you about a new version and updates in one click.</p></div>
+</div>
+
+<h2 data-l="ru">Как пользоваться</h2><h2 data-l="en">How to use</h2>
+<ol data-l="ru">
+  <li>Установите командой выше.</li>
+  <li>Подключите iPhone кабелем и разблокируйте. Если спросит «Доверять этому компьютеру?» - нажмите «Доверять».</li>
+  <li>Слева выберите приложение и перетащите файлы в окно. На iPhone они в «Файлы» → «На iPhone».</li>
+</ol>
+<ol data-l="en">
+  <li>Install with the command above.</li>
+  <li>Connect the iPhone with a cable and unlock it. If asked "Trust This Computer?", tap Trust.</li>
+  <li>Pick an app on the left and drag files into the window. On the iPhone they are in Files → On My iPhone.</li>
+</ol>
+<p class="muted" data-l="ru">iOS разрешает компьютеру писать только в папки приложений с общим доступом к файлам - это те самые папки в «Файлы» → «На iPhone». Без джейлбрейка, драйверов и регистрации. Файлы никуда не уходят, кроме вашего iPhone.</p>
+<p class="muted" data-l="en">iOS lets a computer write only into the folders of apps with file sharing - the very folders in Files → On My iPhone. No jailbreak, no drivers, no account. Your files go nowhere but your iPhone.</p>
+
+<footer>
+  <p data-l="ru">Реклама: <a href="https://dobroe.agency/">Агентство Добрых Дел</a> - маркетинг, сайты, SEO и реклама под ключ.</p>
+  <p data-l="en">Ad: <a href="https://dobroe.agency/">Dobroe Agency</a> - marketing, websites, SEO and advertising.</p>
+  <p><a href="https://github.com/kolosovtem/iphone-files">GitHub</a> · <a href="https://boosty.to/gambody">Boosty</a> · <span data-l="ru">Разработано</span><span data-l="en">Made by</span> <a href="https://produmano.kg/">produmano.kg</a> · MIT</p>
+</footer>
+</div>
+<script>
+function setLang(l){ document.body.classList.toggle('en', l==='en'); document.documentElement.lang=l;
+  document.getElementById('b-ru').classList.toggle('on', l==='ru'); document.getElementById('b-en').classList.toggle('on', l==='en');
+  document.title = l==='en' ? 'iPhone Files - Mac to iPhone over a cable and AirDrop' : 'Файлы на iPhone - файлы с Mac на iPhone по кабелю и AirDrop';
+  try { localStorage.setItem('lang', l) } catch(e) {} }
+function copyCmd(b){ navigator.clipboard.writeText(document.getElementById('cmd').textContent);
+  var s=b.querySelectorAll('span'); s.forEach(function(x){x.dataset.t=x.textContent}); s[0].textContent='Скопировано'; s[1].textContent='Copied';
+  setTimeout(function(){ s.forEach(function(x){x.textContent=x.dataset.t}) },1500) }
+var saved=null; try { saved=localStorage.getItem('lang') } catch(e) {}
+setLang(saved || ((navigator.language||'').toLowerCase().indexOf('ru')===0 || location.hash==='#ru' ? 'ru' : 'en'));
+if (location.hash==='#en') setLang('en'); if (location.hash==='#ru') setLang('ru');
+</script>
+</body>
+</html>
