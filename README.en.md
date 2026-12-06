@@ -1,5 +1,9 @@
 # iPhone Files
 
+![downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Fkolosovtem%2Fiphone-files&query=%24.value&label=downloads&color=2ea44f&cacheSeconds=3600)
+
+<sub>Download counter: the installer anonymously adds 1 to it, no data about you or your Mac is sent.</sub>
+
 [Русский](README.md) · **English** · [Website](https://kolosovtem.github.io/iphone-files/)
 
 A free Mac app: connect your iPhone with a cable and drag files straight into the app folders you see in Files → On My iPhone. Copy files back to the Mac, create folders, rename and delete. No cable? Send with AirDrop from the same window.

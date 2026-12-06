@@ -1,5 +1,9 @@
 # Файлы на iPhone
 
+![скачиваний](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Fkolosovtem%2Fiphone-files&query=%24.value&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=2ea44f&cacheSeconds=3600)
+
+<sub>Счётчик скачиваний: установщик анонимно прибавляет к нему 1, никаких данных о вас и вашем Mac не передаётся.</sub>
+
 **Русский** · [English](README.en.md) · [Сайт](https://kolosovtem.github.io/iphone-files/)
 
 Бесплатное приложение для Mac: подключили iPhone кабелем и перетаскиваете файлы прямо в папки приложений, которые видны в «Файлы» → «На iPhone». Можно забирать файлы обратно на Mac, создавать папки, переименовывать и удалять. Нет кабеля - отправка по AirDrop из того же окна.

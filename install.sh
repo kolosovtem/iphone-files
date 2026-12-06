@@ -57,6 +57,8 @@ fi
 say "2/2 $(t "Собираю приложение (около минуты)..." "Building the app (about a minute)...")"
 bash "$SRC/build.sh"
 
+# Счётчик скачиваний: анонимно прибавляет 1, никаких данных не передаёт
+curl -fsS -m 5 "https://abacus.jasoncameron.dev/hit/kolosovtem/iphone-files" >/dev/null 2>&1 || true
 say "$(t "Готово!" "Done!")"
 echo "$(t "Значок iPhone появился в строке меню. Подключите iPhone кабелем, разблокируйте и нажмите «Доверять»." "The iPhone icon is in the menu bar. Connect the iPhone with a cable, unlock it and tap Trust.")"
 echo "$(t "Реклама: Агентство Добрых Дел - https://dobroe.agency/" "Ad: Dobroe Agency - https://dobroe.agency/")"
